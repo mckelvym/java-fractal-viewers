@@ -9,8 +9,6 @@
 
 package net.gui.fractal.utils;
 
-import java.awt.Rectangle;
-
 public class ComplexRectangle
 {
   private double iMin; // imaginary
