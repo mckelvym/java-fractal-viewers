@@ -11,40 +11,40 @@ package net.gui.fractal.utils;
 
 public class ComplexPoint
 {
-  private double real;
-  private double imaginary;
+  private Double m_Real;
+  private Double m_Imaginary;
 
-  public ComplexPoint( double real, double imaginary )
+  public ComplexPoint(Double p_Real, Double p_Imaginary)
   {
-    this.real = real;
-    this.imaginary = imaginary;
+    this.m_Real = p_Real;
+    this.m_Imaginary = p_Imaginary;
   }
 
   public ComplexPoint()
   {
-    real = 0.0;
-    imaginary = 0.0;
+    m_Real = 0.0;
+    m_Imaginary = 0.0;
   }
 
-  public double getImaginary()
+  public Double getImaginary()
   {
-    return imaginary;
+    return m_Imaginary;
   }
 
-  public double getReal()
+  public Double getReal()
   {
-    return real;
+    return m_Real;
   }
   
-  public void set( ComplexPoint cp )
+  public void set(ComplexPoint p_ComplexPoint)
   {
-    real = cp.getReal();
-    imaginary = cp.getImaginary();
+    m_Real = p_ComplexPoint.getReal();
+    m_Imaginary = p_ComplexPoint.getImaginary();
   }
 
-  public void set( double cr, double ci )
+  public void set(Double p_Real, Double p_Imaginary)
   {
-    real = cr;
-    imaginary = ci;
+    m_Real = p_Real;
+    m_Imaginary = p_Imaginary;
   }
 }
