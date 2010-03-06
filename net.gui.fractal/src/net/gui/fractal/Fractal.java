@@ -278,12 +278,12 @@ public class Fractal extends Applet
       }
 
       ComplexRectangle newRect = new ComplexRectangle();
-      IntWrapper maxIterations = new IntWrapper( 1 );
+      Integer maxIterations = controlPanel.getIterations();
       ComplexPoint juliaPoint = new ComplexPoint();
       StringBuffer color = new StringBuffer();
       // Must use StringBuffer for color because String is immutable.
 
-      if( getNewParameters( newRect, maxIterations, juliaPoint, color ) )
+      if( getNewParameters( newRect, juliaPoint, color ) )
       {
         // Go for it!
         makeNewFractal( newRect, maxIterations, juliaPoint, color.toString() );
@@ -609,7 +609,6 @@ public class Fractal extends Applet
   }
 
   private boolean getNewParameters( ComplexRectangle newRect,
-                                    IntWrapper maxIterations,
                                     ComplexPoint juliaPoint,
                                     StringBuffer color )
   {
@@ -628,14 +627,6 @@ public class Fractal extends Applet
     }
     expandRectToFitImage( newRect );
     
-    maxIterations.setValue(controlPanel.getIterations());
-
-    if(maxIterations.getValue() < 1)
-    {
-      maxIterations.setValue( previousIterations );
-      controlPanel.updateIterations( previousIterations );
-      return false;
-    }
     if( ! controlPanel.getColor( color ) )
     {
       return false;
@@ -1043,7 +1034,7 @@ public class Fractal extends Applet
   }
 
   private Drawing makeNewDrawing( ComplexRectangle newRect,
-                                  IntWrapper maxIterations,
+                                  Integer maxIterations,
                                   ComplexPoint juliaPoint, String color )
   {
     Drawing drawing = null;
@@ -1059,12 +1050,12 @@ public class Fractal extends Applet
     }
     else if( controlPanel.isJulia() )
     {
-      drawing = new JuliaDrawing( newRect, maxIterations.getValue(), image,
+      drawing = new JuliaDrawing( newRect, maxIterations, image,
                                   null, color, juliaPoint );
     }
     else
     {
-      drawing = new Drawing( newRect, maxIterations.getValue(), image,
+      drawing = new Drawing( newRect, maxIterations, image,
                              null, color );
     }
     controlPanel.updateDrawing( drawing );
@@ -1072,7 +1063,7 @@ public class Fractal extends Applet
   }
 
   private void makeNewFractal( ComplexRectangle newRect,
-                               IntWrapper maxIterations,
+                               Integer maxIterations,
                                ComplexPoint juliaPoint, String color )
   {
     drawingNow = true; // We can only calculate one fractal at a time.
