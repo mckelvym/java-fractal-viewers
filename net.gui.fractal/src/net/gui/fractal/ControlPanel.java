@@ -137,6 +137,11 @@ class ControlPanel extends Panel
     }
     return true;
   }
+  
+  public Integer getIterations()
+  {
+	  return Integer.parseInt(iterationsText.getText());
+  }
 
   protected boolean getComplexRect( ComplexRectangle newRect )
   {
@@ -187,29 +192,6 @@ class ControlPanel extends Panel
                            insets.bottom + 5, insets.right + 5 );
     }
     return insets;
-  }
-
-  protected boolean getIterations( IntWrapper iterations )
-  {
-    // Get the maximum number of iterations, if possible.
-    int mi = 0;
-    try
-    {
-      mi = Integer.valueOf( iterationsText.getText().trim() ).intValue();
-      if( mi < 1 )
-      {
-        setStatus( " Warning: there must be at least 1 iteration." );
-        return false;
-      }
-    }
-    catch( Throwable t )
-    {
-      setStatus( " Warning: Cannot convert iterations to a number." );
-      return false;
-    }
-
-    iterations.setValue( mi );
-    return true;
   }
 
   protected boolean getJuliaPoint( ComplexPoint c )

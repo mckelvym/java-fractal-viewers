@@ -627,8 +627,10 @@ public class Fractal extends Applet
       }
     }
     expandRectToFitImage( newRect );
+    
+    maxIterations.setValue(controlPanel.getIterations());
 
-    if( ! controlPanel.getIterations( maxIterations ) )
+    if(maxIterations.getValue() < 1)
     {
       maxIterations.setValue( previousIterations );
       controlPanel.updateIterations( previousIterations );
