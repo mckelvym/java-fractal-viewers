@@ -15,6 +15,8 @@ This repository has two Eclipse projects:
 
 David Leberknight wrote Fractal as an example for a course on object-oriented programming and design at the University of Colorado. The header of [`Fractal.java`](net.gui.fractal/src/net/gui/fractal/Fractal.java) describes its design.
 
+![The Fractal Explorer window with the Mandelbrot set in the rainbow color map](doc/fractal-explorer.png)
+
 The program draws the Mandelbrot set and Julia sets. In the window, you can:
 
 - drag a rectangle with the mouse to zoom in
