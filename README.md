@@ -45,13 +45,37 @@ Known limitations:
 
 ## Mandelbrot plugin (`fractal.plugin`)
 
-The plugin is an Eclipse RCP application for Java 6 with one view. The view draws the Mandelbrot set in a background Eclipse `Job`, with a maximum of 255 iterations and a palette of 256 colors. Each mouse click zooms in. To run it, open the project in Eclipse with the Plug-in Development Environment and launch it as an Eclipse application.
+![The plugin window with the Mandelbrot set](doc/fractal-plugin.png)
+
+The plugin is an Eclipse RCP application for Java 6 with one view. The view calculates the Mandelbrot set in a background Eclipse `Job`, with a maximum of 255 iterations and a palette of 256 colors, and draws the result when the job is done. A resize starts a new calculation, and each mouse click zooms in.
+
+To run it, open the project in Eclipse with the Plug-in Development Environment and launch it as an Eclipse application.
+
+It also runs without the IDE, on the Eclipse 4.33 platform with Java 17:
+
+1. Compile the sources against the jars in the `plugins` folder of Eclipse.
+2. Put the classes, `plugin.xml`, `META-INF` and `icons` in a jar with the manifest of the project, and copy the jar to the `dropins` folder of Eclipse.
+3. Make a file `custom.ini` with these two lines:
+
+   ```
+   org.eclipse.ui/defaultPerspectiveId=fractal.plugin.perspective
+   org.eclipse.ui/showIntro=false
+   ```
+
+4. Start Eclipse:
+
+   ```sh
+   eclipse -vm JDK_HOME/lib/libjli.dylib -application fractal.plugin.application \
+       -pluginCustomization custom.ini -data WORKSPACE
+   ```
+
+Without `custom.ini`, Eclipse shows its own perspective and Welcome page in place of the plugin view. On macOS, `-vm` must point to a JDK, not to `/usr/bin/java`.
+
+The 2010 version of `View.java` drew the image outside the paint event, and all jobs used the same buffer. On macOS with Eclipse 4.33, its view stayed empty, and a job that finished late could cause a `NullPointerException`. The current version keeps a separate buffer for each job and draws the last image in the paint listener.
 
 Known limitations:
 
 - The center of the image is always (−1.5, 0). A click zooms in on this point, not on the point that you click.
-- Each resize and each paint event starts a new calculation.
-- The view makes a new SWT `Image` for each drawing and does not dispose of it.
 - Each click writes the zoom values to the console.
 
 ## Credits
