@@ -2,82 +2,141 @@
 
 ## About
 
-Java Mandelbrot viewers: a small Eclipse RCP plugin, and David Leberknight's Fractal applet with a few refactorings.
+Java Mandelbrot viewers: a small Eclipse RCP plugin, and David Leberknight's Fractal applet with some refactoring.
 
 ## Context
 
 This repository has two Eclipse projects:
 
-- [`net.gui.fractal`](net.gui.fractal): the Fractal applet and application by David Leberknight (version 2.9, 5 March 2001), in the package `net.gui.fractal`, with a few refactorings.
-- [`fractal.plugin`](fractal.plugin): a small Eclipse RCP application that draws the Mandelbrot set.
-
-## Fractal applet (`net.gui.fractal`)
-
-David Leberknight wrote Fractal as an example for a course on object-oriented programming and design at the University of Colorado. The header of [`Fractal.java`](net.gui.fractal/src/net/gui/fractal/Fractal.java) describes its design.
-
-![The Fractal Explorer window with the Mandelbrot set in the rainbow color map](doc/fractal-explorer.png)
-
-The program draws the Mandelbrot set and Julia sets. In the window, you can:
-
-- drag a rectangle with the mouse to zoom in
-- set the number of iterations, the color map and the corners of the image
-- select **Draw Julia Set** and then click a point in a Mandelbrot image to draw the Julia set of that point
-- go to the previous or next image, or delete an image
-
-The refactorings change these items:
-
-- `ComplexPoint` uses `m_` and `p_` names and `Double` values.
-- `ControlPanel.getIterations` returns the iteration count as an `Integer`, and `Fractal` uses this value in place of the `IntWrapper` class. `IntWrapper` is removed.
-
-To build and run the application (the code compiles with JDK 17, with warnings about the deprecated Applet API):
-
-```sh
-javac -d out $(find net.gui.fractal/src -name '*.java')
-java -cp out net.gui.fractal.Fractal -w 800 -h 800 -c 1024
-```
-
-The `-w` and `-h` options set the image size, and `-c` sets the number of colors.
-
-Known limitations:
-
-- The refactoring removed the check of the iteration count. If the value is not a number, the drawing stops and the console shows "Fractal ERROR". A value less than 1 is not rejected.
-- The applet HTML example in the header of `Fractal.java` still uses the old class name `fractal.Fractal`.
+- [`fractal.plugin`](fractal.plugin): a small Eclipse RCP application. It draws the Mandelbrot set.
+- [`net.gui.fractal`](net.gui.fractal): the Fractal applet and application by David Leberknight (version 2.9, 5 March 2001). The code is in the package `net.gui.fractal` and has some refactoring.
 
 ## Mandelbrot plugin (`fractal.plugin`)
 
 ![The plugin window with the Mandelbrot set](doc/fractal-plugin.png)
 
-The plugin is an Eclipse RCP application for Java 6 with one view. The view calculates the Mandelbrot set in a background Eclipse `Job`, with a maximum of 255 iterations and a palette of 256 colors, and draws the result when the job is done. A resize starts a new calculation, and each mouse click zooms in.
+The plugin is an Eclipse RCP application for Java 6. It has one view. The view calculates the Mandelbrot set in a background Eclipse `Job`. The calculation uses a maximum of 255 iterations and a palette of 256 colors. When the job is done, the view shows the image. A change of the window size starts a new calculation. Each mouse click zooms in.
 
-To run it, open the project in Eclipse with the Plug-in Development Environment and launch it as an Eclipse application.
+### Run the plugin on macOS
 
-It also runs without the IDE, on the Eclipse 4.33 platform with Java 17:
+These steps use macOS on Apple silicon, the [Eclipse 4.33 platform](https://download.eclipse.org/eclipse/downloads/drops4/R-4.33-202409030240/index.html) and JDK 17. For a different system, download the applicable Eclipse platform file from the same page, and change the commands.
 
-1. Compile the sources against the jars in the `plugins` folder of Eclipse.
-2. Put the classes, `plugin.xml`, `META-INF` and `icons` in a jar with the manifest of the project, and copy the jar to the `dropins` folder of Eclipse.
-3. Make a file `custom.ini` with these two lines:
+Before you start:
 
-   ```
-   org.eclipse.ui/defaultPerspectiveId=fractal.plugin.perspective
-   org.eclipse.ui/showIntro=false
-   ```
+- Install JDK 17, for example [Amazon Corretto 17](https://docs.aws.amazon.com/corretto/latest/corretto-17-ug/downloads-list.html).
+- Clone this repository.
 
-4. Start Eclipse:
+Do all the steps in the same terminal window.
+
+1. Make an empty folder and go to it:
 
    ```sh
-   eclipse -vm JDK_HOME/lib/libjli.dylib -application fractal.plugin.application \
-       -pluginCustomization custom.ini -data WORKSPACE
+   mkdir fractal-plugin-run
+   cd fractal-plugin-run
    ```
 
-Without `custom.ini`, Eclipse shows its own perspective and Welcome page in place of the plugin view. On macOS, `-vm` must point to a JDK, not to `/usr/bin/java`.
+2. Download the Eclipse 4.33 platform and extract it:
 
-The 2010 version of `View.java` drew the image outside the paint event, and all jobs used the same buffer. On macOS with Eclipse 4.33, its view stayed empty, and a job that finished late could cause a `NullPointerException`. The current version keeps a separate buffer for each job and draws the last image in the paint listener.
+   ```sh
+   curl -L -O https://download.eclipse.org/eclipse/downloads/drops4/R-4.33-202409030240/eclipse-platform-4.33-macosx-cocoa-aarch64.tar.gz
+   tar -xzf eclipse-platform-4.33-macosx-cocoa-aarch64.tar.gz
+   ```
+
+3. Set these variables. Change `REPO` to the path of your clone:
+
+   ```sh
+   REPO=~/java-fractal-viewers
+   ECLIPSE="$PWD/Eclipse.app/Contents/Eclipse"
+   ECLIPSE_JARS=$(find "$ECLIPSE/plugins" -name '*.jar' | tr '\n' ':')
+   ```
+
+4. Compile the plugin:
+
+   ```sh
+   mkdir -p build/classes
+   javac --release 8 -cp "$ECLIPSE_JARS" -d build/classes $(find "$REPO/fractal.plugin/src" -name '*.java')
+   ```
+
+   JDK 17 cannot make class files for Java 6. The option `--release 8` makes class files for Java 8.
+
+5. Make the plugin jar and copy it to the `dropins` folder of Eclipse:
+
+   ```sh
+   cp -R "$REPO/fractal.plugin/plugin.xml" "$REPO/fractal.plugin/META-INF" "$REPO/fractal.plugin/icons" build/classes/
+   (cd build/classes && jar cfm ../fractal.plugin_1.0.0.jar META-INF/MANIFEST.MF .)
+   mkdir -p "$ECLIPSE/dropins"
+   cp build/fractal.plugin_1.0.0.jar "$ECLIPSE/dropins/"
+   ```
+
+6. Make the settings file `custom.ini`:
+
+   ```sh
+   printf '%s\n' 'org.eclipse.ui/defaultPerspectiveId=fractal.plugin.perspective' 'org.eclipse.ui/showIntro=false' > custom.ini
+   ```
+
+   Without these settings, Eclipse shows its Resource perspective and its Welcome page, and the plugin view does not show.
+
+7. Start the plugin:
+
+   ```sh
+   JDK_HOME=$(/usr/libexec/java_home -v 17)
+   Eclipse.app/Contents/MacOS/eclipse -vm "$JDK_HOME/lib/libjli.dylib" -application fractal.plugin.application -pluginCustomization "$PWD/custom.ini" -data "$PWD/workspace"
+   ```
+
+   The `-vm` option must point to the JDK. If it points to `/usr/bin/java`, Eclipse does not start.
+
+8. If the window does not come to the front, click **Eclipse** in the Dock.
 
 Known limitations:
 
 - The center of the image is always (−1.5, 0). A click zooms in on this point, not on the point that you click.
 - Each click writes the zoom values to the console.
 
-## Credits
+## Fractal applet (`net.gui.fractal`)
+
+![The Fractal Explorer window with the Mandelbrot set in the rainbow color map](doc/fractal-explorer.png)
+
+David Leberknight wrote Fractal as an example for a course on object-oriented programming and design at the University of Colorado. The header of [`Fractal.java`](net.gui.fractal/src/net/gui/fractal/Fractal.java) describes the design.
+
+The program draws the Mandelbrot set and Julia sets. In the window, you can do these tasks:
+
+- Drag a rectangle with the mouse to zoom in.
+- Set the number of iterations, the color map and the corners of the image.
+- Draw a Julia set: select **Draw Julia Set**, then click a point in a Mandelbrot image.
+- Go to the previous image or the next image, or delete an image.
+
+The refactoring changes these items:
+
+- `ComplexPoint` uses `m_` and `p_` names and `Double` values.
+- `ControlPanel.getIterations` gives the iteration count as an `Integer`. `Fractal` uses this value. The `IntWrapper` class is removed.
+
+### Run the applet as an application
+
+Before you start, install a JDK. These steps use JDK 17, for example [Amazon Corretto 17](https://docs.aws.amazon.com/corretto/latest/corretto-17-ug/downloads-list.html).
+
+1. Go to the root folder of your clone of this repository.
+
+2. Compile the source files:
+
+   ```sh
+   javac -d out $(find net.gui.fractal/src -name '*.java')
+   ```
+
+   The compiler shows warnings about the deprecated Applet API. These warnings are not errors.
+
+3. Start the application:
+
+   ```sh
+   java -cp out net.gui.fractal.Fractal -w 800 -h 800 -c 1024
+   ```
+
+   The options `-w` and `-h` set the width and the height of the image. The option `-c` sets the number of colors.
+
+Known limitations:
+
+- The refactoring removed the check of the iteration count. If the value is not a number, the program does not draw, and the console shows "Fractal ERROR". The program accepts a value less than 1.
+- The applet HTML example in the header of `Fractal.java` uses the old class name `fractal.Fractal`.
+
+### Credit
 
 The code in `net.gui.fractal` is by David Leberknight, © 2000. His notice says: "Anyone may use this code for any reason at any time, provided that they give an appropriate reference to this source, and send David some email". The original applet page was `http://www.softwarefederation.com/fractal.html`.
