@@ -19,14 +19,9 @@ The plugin is an Eclipse RCP application for Java 6. It has one view. The view c
 
 ### Run the plugin on macOS
 
-These steps use macOS on Apple silicon, the [Eclipse 4.33 platform](https://download.eclipse.org/eclipse/downloads/drops4/R-4.33-202409030240/index.html) and JDK 17. For a different system, download the applicable Eclipse platform file from the same page, and change the commands.
+These steps use macOS on Apple silicon and the latest release of the [Eclipse platform](https://download.eclipse.org/eclipse/downloads/). Step 2 finds the latest release. Step 4 finds the Java version that this release needs.
 
-Before you start:
-
-- Install JDK 17, for example [Amazon Corretto 17](https://docs.aws.amazon.com/corretto/latest/corretto-17-ug/downloads-list.html).
-- Clone this repository.
-
-Do all the steps in the same terminal window.
+Before you start, clone this repository. Do all the steps in the same terminal window.
 
 1. Make an empty folder and go to it:
 
@@ -35,40 +30,54 @@ Do all the steps in the same terminal window.
    cd fractal-plugin-run
    ```
 
-2. Download the Eclipse 4.33 platform and extract it:
+2. Find the name of the latest Eclipse release:
 
    ```sh
-   curl -L -O https://download.eclipse.org/eclipse/downloads/drops4/R-4.33-202409030240/eclipse-platform-4.33-macosx-cocoa-aarch64.tar.gz
-   tar -xzf eclipse-platform-4.33-macosx-cocoa-aarch64.tar.gz
+   ECLIPSE_BUILD=$(curl -s https://download.eclipse.org/eclipse/downloads/data.json | grep -oE 'R-[0-9.]+-[0-9]{12}' | head -1)
+   ECLIPSE_VERSION=$(echo "$ECLIPSE_BUILD" | cut -d- -f2)
+   echo "$ECLIPSE_BUILD"
    ```
 
-3. Set these variables. Change `REPO` to the path of your clone:
+   The command shows a name such as `R-4.42-202611252300`. To use a different release, set `ECLIPSE_BUILD` to its name from the [download page](https://download.eclipse.org/eclipse/downloads/), and set `ECLIPSE_VERSION` to its version, for example `4.42`.
+
+3. Download the Eclipse platform and extract it:
+
+   ```sh
+   curl -L -O "https://download.eclipse.org/eclipse/downloads/drops4/$ECLIPSE_BUILD/eclipse-platform-$ECLIPSE_VERSION-macosx-cocoa-aarch64.tar.gz"
+   tar -xzf "eclipse-platform-$ECLIPSE_VERSION-macosx-cocoa-aarch64.tar.gz"
+   ```
+
+4. Find the Java version that Eclipse needs, and find a JDK for it:
+
+   ```sh
+   ECLIPSE="$PWD/Eclipse.app/Contents/Eclipse"
+   JAVA_VERSION=$(grep -o 'requiredJavaVersion=[0-9]*' "$ECLIPSE/eclipse.ini" | cut -d= -f2)
+   JDK_HOME=$(/usr/libexec/java_home -v "$JAVA_VERSION+")
+   JDK_VERSION=$("$JDK_HOME/bin/java" -XshowSettings:properties -version 2>&1 | awk -F' = ' '/java.specification.version/ {print $2}')
+   echo "Eclipse needs Java $JAVA_VERSION. The JDK is version $JDK_VERSION: $JDK_HOME"
+   ```
+
+   The JDK version must be equal to or more than the Java version. If it is less, install a JDK of the necessary version, for example from [Amazon Corretto](https://aws.amazon.com/corretto/) or [Eclipse Temurin](https://adoptium.net/temurin/releases/). Then do this step again. If no applicable JDK is installed, `java_home` gives a different JDK and shows no error.
+
+5. Compile the plugin. Change `REPO` to the path of your clone:
 
    ```sh
    REPO=~/java-fractal-viewers
-   ECLIPSE="$PWD/Eclipse.app/Contents/Eclipse"
    ECLIPSE_JARS=$(find "$ECLIPSE/plugins" -name '*.jar' | tr '\n' ':')
-   ```
-
-4. Compile the plugin:
-
-   ```sh
    mkdir -p build/classes
-   javac --release 8 -cp "$ECLIPSE_JARS" -d build/classes $(find "$REPO/fractal.plugin/src" -name '*.java')
+   "$JDK_HOME/bin/javac" -cp "$ECLIPSE_JARS" -d build/classes $(find "$REPO/fractal.plugin/src" -name '*.java')
    ```
 
-   JDK 17 cannot make class files for Java 6. The option `--release 8` makes class files for Java 8.
-
-5. Make the plugin jar and copy it to the `dropins` folder of Eclipse:
+6. Make the plugin jar and copy it to the `dropins` folder of Eclipse:
 
    ```sh
    cp -R "$REPO/fractal.plugin/plugin.xml" "$REPO/fractal.plugin/META-INF" "$REPO/fractal.plugin/icons" build/classes/
-   (cd build/classes && jar cfm ../fractal.plugin_1.0.0.jar META-INF/MANIFEST.MF .)
+   (cd build/classes && "$JDK_HOME/bin/jar" cfm ../fractal.plugin_1.0.0.jar META-INF/MANIFEST.MF .)
    mkdir -p "$ECLIPSE/dropins"
    cp build/fractal.plugin_1.0.0.jar "$ECLIPSE/dropins/"
    ```
 
-6. Make the settings file `custom.ini`:
+7. Make the settings file `custom.ini`:
 
    ```sh
    printf '%s\n' 'org.eclipse.ui/defaultPerspectiveId=fractal.plugin.perspective' 'org.eclipse.ui/showIntro=false' > custom.ini
@@ -76,16 +85,17 @@ Do all the steps in the same terminal window.
 
    Without these settings, Eclipse shows its Resource perspective and its Welcome page, and the plugin view does not show.
 
-7. Start the plugin:
+8. Start the plugin:
 
    ```sh
-   JDK_HOME=$(/usr/libexec/java_home -v 17)
    Eclipse.app/Contents/MacOS/eclipse -vm "$JDK_HOME/lib/libjli.dylib" -application fractal.plugin.application -pluginCustomization "$PWD/custom.ini" -data "$PWD/workspace"
    ```
 
    The `-vm` option must point to the JDK. If it points to `/usr/bin/java`, Eclipse does not start.
 
-8. If the window does not come to the front, click **Eclipse** in the Dock.
+9. If the window does not come to the front, click **Eclipse** in the Dock.
+
+These steps were tested with Eclipse 4.33 and JDK 17, and with Eclipse 4.42 and JDK 25.
 
 Known limitations:
 
